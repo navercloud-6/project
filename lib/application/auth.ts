@@ -14,6 +14,16 @@ export function createAuth(
   provider: LoginPort,
 ) {
   const resolve = createSession(sessions, identity);
+  async function activeToken(token?: string) {
+    const current = await resolve(token, true);
+    const active = current.token ?? token;
+    if (!active)
+      throw new ApplicationError(
+        'SESSION_REQUIRED',
+        '세션을 시작할 수 없습니다.',
+      );
+    return active;
+  }
   const hash = (token: string | undefined) =>
     token && /^[a-f0-9]{64}$/.test(token) ? identity.digest(token) : undefined;
   return {
@@ -35,8 +45,7 @@ export function createAuth(
         );
       const state = identity.token();
       const url = provider.authorize(state);
-      const current = await resolve(token, true);
-      const active = current.token ?? token!;
+      const active = await activeToken(token);
       await repository.attempt(
         identity.digest(state),
         identity.digest(active),
@@ -89,7 +98,7 @@ export function createAuth(
       await repository.login(
         digest,
         identity.digest(next),
-        'naver:' + identity.digest(id),
+        `naver:${identity.digest(id)}`,
         identity.now(),
       );
       return next;
@@ -97,7 +106,7 @@ export function createAuth(
     async logout(token: string | undefined) {
       const digest = hash(token);
       if (digest) await repository.revoke(digest);
-      return (await resolve(undefined, true)).token!;
+      return activeToken();
     },
   };
 }

@@ -12,7 +12,8 @@ const configured = () =>
   Boolean(process.env.NAVER_SEARCH_ID && process.env.NAVER_SEARCH_SECRET);
 
 async function get(base: string, params: Record<string, string>) {
-  if (!configured())
+  const { NAVER_SEARCH_ID, NAVER_SEARCH_SECRET } = process.env;
+  if (!NAVER_SEARCH_ID || !NAVER_SEARCH_SECRET)
     throw new ApplicationError(
       'UNAVAILABLE',
       '네이버 검색 API 키 설정이 필요합니다.',
@@ -24,8 +25,8 @@ async function get(base: string, params: Record<string, string>) {
     method: 'GET',
     headers: {
       Accept: 'application/json',
-      'X-NCP-APIGW-API-KEY-ID': process.env.NAVER_SEARCH_ID!,
-      'X-NCP-APIGW-API-KEY': process.env.NAVER_SEARCH_SECRET!,
+      'X-NCP-APIGW-API-KEY-ID': NAVER_SEARCH_ID,
+      'X-NCP-APIGW-API-KEY': NAVER_SEARCH_SECRET,
     },
   });
   return response.json().catch(() => null);

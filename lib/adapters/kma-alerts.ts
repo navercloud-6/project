@@ -11,13 +11,14 @@ const QUAKE_URL = 'https://apis.data.go.kr/1360000/EqkInfoService/getEqkMsg';
 const configured = () => Boolean(process.env.DATA_GO_KR_SERVICE_KEY);
 
 async function get(base: string, params: Record<string, string>) {
-  if (!configured())
+  const serviceKey = process.env.DATA_GO_KR_SERVICE_KEY;
+  if (!serviceKey)
     throw new ApplicationError(
       'UNAVAILABLE',
       '공공데이터포털 인증키 설정이 필요합니다.',
     );
   const url = new URL(base);
-  url.searchParams.set('serviceKey', process.env.DATA_GO_KR_SERVICE_KEY!);
+  url.searchParams.set('serviceKey', serviceKey);
   url.searchParams.set('pageNo', '1');
   url.searchParams.set('dataType', 'JSON');
   for (const [key, value] of Object.entries(params))

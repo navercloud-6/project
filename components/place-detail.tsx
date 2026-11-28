@@ -111,7 +111,7 @@ export function PlaceDetail({
         <summary>번역·음성 안내 (선택)</summary>
         <LanguageTools
           key={detail.id}
-          placeId={detail.id}
+          place={detail}
           capabilities={capabilities}
         />
       </details>

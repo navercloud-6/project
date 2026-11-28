@@ -196,6 +196,7 @@ export function TripBuilder({
               </div>
             )}
             <button
+              type="submit"
               className="primary"
               disabled={!selected.length || !ready || busy}
             >

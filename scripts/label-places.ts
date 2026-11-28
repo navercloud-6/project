@@ -466,7 +466,7 @@ function saveLabels(
   overrides: PlaceLabelMap,
 ) {
   const ordered = applyOverrides(places, map, overrides);
-  writeFileSync(LABELS_PATH, JSON.stringify(ordered, null, 2) + '\n', 'utf8');
+  writeFileSync(LABELS_PATH, `${JSON.stringify(ordered, null, 2)}\n`, 'utf8');
   return ordered;
 }
 

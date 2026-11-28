@@ -72,7 +72,7 @@ test('TourAPI 사진은 허용 호스트의 공공누리 제1유형만 표시한
     { ...record, cpyrhtDivCd: 'Type3' },
     { ...record, cpyrhtDivCd: '' },
     { ...record, firstimage: 'https://example.com/cms/a.jpg' },
-    { ...record, firstimage: record.firstimage + '?serviceKey=secret' },
+    { ...record, firstimage: `${record.firstimage}?serviceKey=secret` },
     { ...record, firstimage: 'javascript:alert(1)' },
   ]) {
     assert.equal(reusablePhoto(bad), null);
@@ -96,7 +96,8 @@ test('TourAPI 사진은 허용 호스트의 공공누리 제1유형만 표시한
 });
 
 test('신규 관광지는 여행 입력으로 저장할 수 있고 혼합 도시 코스는 경기도 좌표로 표시한다', () => {
-  const newPlace = places.find((place) => place.cityId === '41110')!;
+  const newPlace = places.find((place) => place.cityId === '41110');
+  assert.ok(newPlace);
   const ids = [places[0].id, newPlace.id];
   assert.ok(
     journeyInput.safeParse({
@@ -162,8 +163,9 @@ test('대규모 카탈로그의 AI 후보는 40곳 이내이며 전달하지 않
         ? places.find(
             (place) =>
               !candidates.some((candidate) => candidate.id === place.id),
-          )!
+          )
         : candidates[0];
+      assert.ok(place);
       return {
         title: '여행',
         summary: '추천',

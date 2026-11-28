@@ -15,13 +15,17 @@ import { createCityWeather } from '../lib/application/city-weather';
 import { liveCityWeather } from '../lib/adapters/open-meteo';
 import { createCityWeatherClient } from '../lib/adapters/city-weather-client';
 import { CityWeatherView } from '../components/city-weather-badge';
-import { GET } from '../app/api/weather/current/route';
+import { GET } from '../app/api/trpc/[trpc]/route';
 import { ApplicationError } from '../lib/domain/errors';
-import { openApiDocument } from '../lib/adapters/openapi';
 
 const now = Date.parse('2026-11-20T09:15:00Z');
-const suwon = cityWeatherLocations.find((city) => city.id === '41110')!;
-const gapyeong = cityWeatherLocations.find((city) => city.id === '41820')!;
+function weatherCity(id: string) {
+  const city = cityWeatherLocations.find((item) => item.id === id);
+  assert.ok(city);
+  return city;
+}
+const suwon = weatherCity('41110');
+const gapyeong = weatherCity('41820');
 const observation = (
   clock = now,
   temperature = -3,
@@ -299,11 +303,13 @@ test('지도 날씨 UI는 음수·0°C·기준 시각과 예시를 구분하고 
   );
 });
 
-test('시·군 날씨 API는 지역 검증과 오류 상태·캐시 금지를 지키고 OpenAPI를 제공한다', async () => {
-  assert.ok(openApiDocument.paths['/api/weather/current']);
-  const invalid = await GET(
-    new Request('http://localhost/api/weather/current?cityId=99999'),
-  );
+test('시·군 날씨 tRPC는 지역 검증과 오류 상태·캐시 금지를 지킨다', async () => {
+  const current = (cityId: string) => {
+    const url = new URL('http://localhost/api/trpc/weather.current');
+    url.searchParams.set('input', JSON.stringify({ cityId }));
+    return GET(new Request(url));
+  };
+  const invalid = await current('99999');
   assert.equal(invalid.status, 400);
   assert.equal(invalid.headers.get('cache-control'), 'no-store');
   const oldFetch = globalThis.fetch;
@@ -321,21 +327,17 @@ test('시·군 날씨 API는 지역 검증과 오류 상태·캐시 금지를 �
           wind_speed_10m: 0,
         },
       });
-    const result = await GET(
-      new Request('http://localhost/api/weather/current?cityId=41130'),
-    );
+    const result = await current('41130');
     assert.equal(result.status, 200);
     assert.equal(result.headers.get('cache-control'), 'no-store');
-    const data = await result.json();
+    const data = (await result.json()).result.data;
     assert.equal(data.cityName, '성남시');
     assert.equal(data.current.temperature, 0);
     assert.equal(data.mode, 'live');
     globalThis.fetch = async () => {
       throw new DOMException('timeout', 'TimeoutError');
     };
-    const failure = await GET(
-      new Request('http://localhost/api/weather/current?cityId=41150'),
-    );
+    const failure = await current('41150');
     assert.equal(failure.status, 504);
     assert.equal(failure.headers.get('cache-control'), 'no-store');
     assert.ok((await failure.json()).error);

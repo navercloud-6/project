@@ -15,6 +15,11 @@ import {
   type WeatherResponse,
 } from '@/lib/domain/weather';
 
+const VALID_WMO_CODES = new Set([
+  0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77,
+  80, 81, 82, 85, 86, 95, 96, 99,
+]);
+
 const currentCityUpstreamSchema = z.object({
   timezone: z.literal('Asia/Seoul'),
   utc_offset_seconds: z.literal(32400),
@@ -24,12 +29,7 @@ const currentCityUpstreamSchema = z.object({
     weather_code: z
       .number()
       .int()
-      .refine((code) =>
-        [
-          0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73,
-          75, 77, 80, 81, 82, 85, 86, 95, 96, 99,
-        ].includes(code),
-      ),
+      .refine((code) => VALID_WMO_CODES.has(code)),
     wind_speed_10m: z.number().min(0),
   }),
 });
@@ -71,7 +71,7 @@ export async function liveCityWeather(
   } catch (error) {
     throw new ApplicationError(
       error instanceof Error &&
-      ['TimeoutError', 'AbortError'].includes(error.name)
+        ['TimeoutError', 'AbortError'].includes(error.name)
         ? 'UPSTREAM_TIMEOUT'
         : 'UNAVAILABLE',
       '날씨 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -123,7 +123,7 @@ const openMeteoUpstreamSchema = z.object({
 });
 
 export async function liveWeather(region: string): Promise<WeatherResponse> {
-  const meta = WEATHER_REGIONS[region] ?? WEATHER_REGIONS['전체'];
+  const meta = WEATHER_REGIONS[region] ?? WEATHER_REGIONS.전체;
   const response = await fetchForecast(meta.lat, meta.lng, {
     current:
       'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m',

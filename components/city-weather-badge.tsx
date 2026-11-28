@@ -3,11 +3,20 @@
 import { useEffect, useState } from 'react';
 import { cityWeatherClient } from '@/lib/adapters/city-weather-client';
 import {
-  cityWeatherLocations,
+  cityWeatherLocationById,
   DEFAULT_WEATHER_CITY_ID,
   type CityWeatherResponse,
 } from '@/lib/domain/city-weather';
 import { WeatherSymbol } from './weather-symbol';
+
+const CITY_TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
 export type CityWeatherState =
   | { cityId: string; status: 'loading' | 'error' }
@@ -22,25 +31,16 @@ export function CityWeatherView({
   state: CityWeatherState;
   onRetry: () => void;
 }) {
-  const city = cityWeatherLocations.find((city) => city.id === cityId)!;
+  const city = cityWeatherLocationById.get(cityId);
+  if (!city) return null;
   const current =
     state.cityId === cityId ? state : { cityId, status: 'loading' as const };
   const data = current.status === 'ready' ? current.data : null;
-  const time = data
-    ? new Intl.DateTimeFormat('ko-KR', {
-        timeZone: 'Asia/Seoul',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      }).format(new Date(data.observedAt))
-    : '';
+  const time = data ? CITY_TIME_FORMAT.format(new Date(data.observedAt)) : '';
 
   return (
-    <div
+    <section
       className="gyeonggi-map-weather"
-      role="group"
       aria-label={`${city.name} 기준 날씨`}
       aria-busy={current.status === 'loading'}
     >
@@ -93,7 +93,7 @@ export function CityWeatherView({
           다시 시도
         </button>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -102,11 +102,27 @@ export function CityWeatherBadge({
 }: {
   cityId?: string;
 }) {
+  const [retry, setRetry] = useState(0);
+  return (
+    <CityWeatherRequest
+      key={retry}
+      cityId={cityId}
+      onRetry={() => setRetry((value) => value + 1)}
+    />
+  );
+}
+
+function CityWeatherRequest({
+  cityId,
+  onRetry,
+}: {
+  cityId: string;
+  onRetry: () => void;
+}) {
   const [state, setState] = useState<CityWeatherState>({
     cityId,
     status: 'loading',
   });
-  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -129,12 +145,6 @@ export function CityWeatherBadge({
       active = false;
       clearTimeout(timer);
     };
-  }, [cityId, retry]);
-  return (
-    <CityWeatherView
-      cityId={cityId}
-      state={state}
-      onRetry={() => setRetry((value) => value + 1)}
-    />
-  );
+  }, [cityId]);
+  return <CityWeatherView cityId={cityId} state={state} onRetry={onRetry} />;
 }

@@ -155,7 +155,8 @@ test('AI 후보도 같은 검색 조건을 지키고 불일치·빈 결과는 �
       };
     },
   });
-  const outside = places.find((place) => place.cityId !== '41170')!;
+  const outside = places.find((place) => place.cityId !== '41170');
+  assert.ok(outside);
   const result = await recommend(query, '전체', [
     { placeId: outside.id, rating: 5 },
   ]);
@@ -280,7 +281,7 @@ test('CLOVA Reranker 어댑터는 인용 문서 ID를 검증하고 추천 유스
         'https://clovastudio.stream.ntruss.com/v1/api-tools/reranker',
       );
       assert.equal(
-        (init?.headers as Record<string, string>).Authorization,
+        new Headers(init?.headers).get('Authorization'),
         'Bearer rerank-key',
       );
       const body = JSON.parse(init?.body as string);

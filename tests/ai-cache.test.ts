@@ -136,13 +136,11 @@ test('정적 장소 번역·음성은 서버에서 24시간 캐시·동시 요�
 
   // 장소 번역: 동시 요청 병합
   const [t1, t2] = await Promise.all([
-    ops.assistant('user-a', {
-      action: 'translate',
+    ops.assistant.translate('user-a', {
       placeId: 'PLACE_REAL_001',
       target: 'en',
     }),
-    ops.assistant('user-b', {
-      action: 'translate',
+    ops.assistant.translate('user-b', {
       placeId: 'PLACE_REAL_001',
       target: 'en',
     }),
@@ -152,8 +150,7 @@ test('정적 장소 번역·음성은 서버에서 24시간 캐시·동시 요�
 
   // 캐시 히트 시 다른 사용자도 한도 미차감·외부 미호출
   const consumedBefore = consumed.length;
-  await ops.assistant('user-c', {
-    action: 'translate',
+  await ops.assistant.translate('user-c', {
     placeId: 'PLACE_REAL_001',
     target: 'en',
   });
@@ -161,13 +158,11 @@ test('정적 장소 번역·음성은 서버에서 24시간 캐시·동시 요�
   assert.equal(calls.filter((c) => c.startsWith('translate:en')).length, 1);
 
   // 개인 여행 번역은 캐시하지 않는다.
-  await ops.assistant('user-a', {
-    action: 'translate',
+  await ops.assistant.translate('user-a', {
     journeyId: journey.id,
     target: 'en',
   });
-  await ops.assistant('user-a', {
-    action: 'translate',
+  await ops.assistant.translate('user-a', {
     journeyId: journey.id,
     target: 'en',
   });
@@ -178,18 +173,18 @@ test('정적 장소 번역·음성은 서버에서 24시간 캐시·동시 요�
 
   // 장소 음성: 동시 요청 병합 + 캐시 히트 시 한도 미차감
   const [v1, v2] = await Promise.all([
-    ops.assistant('user-a', { action: 'voice', placeId: 'PLACE_REAL_001' }),
-    ops.assistant('user-b', { action: 'voice', placeId: 'PLACE_REAL_001' }),
+    ops.audio('user-a', { action: 'voice', placeId: 'PLACE_REAL_001' }),
+    ops.audio('user-b', { action: 'voice', placeId: 'PLACE_REAL_001' }),
   ]);
   assert.ok(v1 instanceof Uint8Array && v2 instanceof Uint8Array);
   assert.equal(calls.filter((c) => c === 'voice').length, 1);
   const voiceConsumedBefore = consumed.length;
-  await ops.assistant('user-c', { action: 'voice', placeId: 'PLACE_REAL_001' });
+  await ops.audio('user-c', { action: 'voice', placeId: 'PLACE_REAL_001' });
   assert.equal(consumed.length, voiceConsumedBefore);
 
   // 24시간 경과 후에는 새로 호출한다.
   clock = 25 * 60 * 60 * 1000;
-  await ops.assistant('user-c', { action: 'voice', placeId: 'PLACE_REAL_001' });
+  await ops.audio('user-c', { action: 'voice', placeId: 'PLACE_REAL_001' });
   assert.equal(calls.filter((c) => c === 'voice').length, 2);
 });
 

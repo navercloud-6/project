@@ -1,7 +1,7 @@
 import {
   buildCityWeatherResponse,
   buildDemoCityObservation,
-  cityWeatherLocations,
+  cityWeatherLocationById,
   cityWeatherQuerySchema,
   CITY_WEATHER_CACHE_MS,
   type CityWeatherResponse,
@@ -21,7 +21,12 @@ export function createCityWeather(weather: CityWeatherPort) {
 
   return async function fetchCityWeather(cityIdInput?: string) {
     const { cityId } = cityWeatherQuerySchema.parse({ cityId: cityIdInput });
-    const city = cityWeatherLocations.find((c) => c.id === cityId)!;
+    const city = cityWeatherLocationById.get(cityId);
+    if (!city)
+      throw new ApplicationError(
+        'INVALID_INPUT',
+        '지원하지 않는 경기도 시·군입니다.',
+      );
     const mode = weather.demo() ? 'demo' : 'live';
     return cache.getOrLoad(`${mode}:${cityId}`, async () => {
       try {

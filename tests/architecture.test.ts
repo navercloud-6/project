@@ -70,15 +70,15 @@ function memory() {
   const repository: JourneyRepository = {
     list: async (owner) =>
       [...rows]
-        .filter(([key]) => key.startsWith(owner + ':'))
+        .filter(([key]) => key.startsWith(`${owner}:`))
         .map(([, value]) => structuredClone(value)),
-    find: async (owner, id) => structuredClone(rows.get(owner + ':' + id)),
+    find: async (owner, id) => structuredClone(rows.get(`${owner}:${id}`)),
     async insert(owner, journey) {
-      rows.set(owner + ':' + journey.id, structuredClone(journey));
+      rows.set(`${owner}:${journey.id}`, structuredClone(journey));
     },
     async update(owner, journey) {
       assert.ok(inTransaction);
-      rows.set(owner + ':' + journey.id, structuredClone(journey));
+      rows.set(`${owner}:${journey.id}`, structuredClone(journey));
     },
     photo: async () => undefined,
     photoPlaces: async () => [],
@@ -100,7 +100,7 @@ function memory() {
     id: () => `id-${++next}`,
     now: () => 1000,
     token: () => 'a'.repeat(64),
-    digest: (token) => 'hash:' + token,
+    digest: (token) => `hash:${token}`,
   };
   return { service: createJourneys(repository, identity), identity };
 }

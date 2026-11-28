@@ -20,7 +20,9 @@ test('행정구를 병합한 경기도 경계 31개와 관광지의 시·군 식
   for (const city of gyeonggiCities) {
     assert.match(city.id, /^41\d{3}$/);
     assert.match(city.path, /^M[\d.,LZM-]+Z$/);
-    const coordinates = city.path.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    const values = city.path.match(/-?\d+(?:\.\d+)?/g);
+    assert.ok(values);
+    const coordinates = values.map(Number);
     assert.ok(coordinates.length >= 8 && coordinates.length % 2 === 0);
     for (let index = 0; index < coordinates.length; index += 2) {
       assert.ok(coordinates[index] >= 0 && coordinates[index] <= 800);
@@ -60,7 +62,9 @@ test('도시 관광지 패널은 시흥 자료를 다른 도시에 표시하지 
         }),
       ),
     );
-    return markup.match(/<aside\b[\s\S]*?<\/aside>/)![0];
+    const panel = markup.match(/<aside\b[\s\S]*?<\/aside>/);
+    assert.ok(panel);
+    return panel[0];
   };
   const siheung = render('41390');
   assert.equal([...siheung.matchAll(/<li>/g)].length, 20);

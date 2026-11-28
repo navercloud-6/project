@@ -1,4 +1,4 @@
-import { api } from './client-api';
+import { rpc } from './trpc-client';
 import {
   cityWeatherQuerySchema,
   cityWeatherResponseSchema,
@@ -7,7 +7,7 @@ import {
 
 export function createCityWeatherClient(
   load: (cityId: string) => Promise<unknown> = (cityId) =>
-    api(`/api/weather/current?cityId=${encodeURIComponent(cityId)}`),
+    rpc.weather.current.query({ cityId }),
   now: () => number = Date.now,
 ) {
   const cache = new Map<string, CityWeatherResponse>();

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { QueryProvider } from '../components/query-provider';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -9,14 +10,18 @@ import { places } from '../lib/domain/catalog';
 const noop = () => {};
 const guide = (selectedCityId: string | null) =>
   renderToStaticMarkup(
-    createElement(TodayGuide, {
-      places,
-      selection: [],
-      selectedCityId,
-      onSelectCity: noop,
-      onDetail: noop,
-      onToggle: noop,
-    }),
+    createElement(
+      QueryProvider,
+      null,
+      createElement(TodayGuide, {
+        places,
+        selection: [],
+        selectedCityId,
+        onSelectCity: noop,
+        onDetail: noop,
+        onToggle: noop,
+      }),
+    ),
   );
 
 test('여행 도우미는 홈과 같은 큰 지도(날씨 카드 포함) 아래에 안전 안내 → 오늘의 안내를 가로로 둔다', () => {

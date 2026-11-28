@@ -27,7 +27,7 @@ export const posterOutput = z.object({
   location: z.string().max(200),
 });
 export function demoEdit(journey: Journey, prompt: string) {
-  let ids = [...journey.placeIds];
+  const ids = [...journey.placeIds];
   const ordinal = prompt.match(
     /([1-8])\s*번째\s*(?:장소[를는]?\s*)?(?:빼|제외|삭제)/,
   );
@@ -58,47 +58,40 @@ export function demoEdit(journey: Journey, prompt: string) {
   });
 }
 
-export const assistantInput = z.discriminatedUnion('action', [
-  z.object({
-    action: z.literal('guide'),
+export const assistantRequests = {
+  guide: z.object({
     question: z.string().trim().min(2).max(500),
     placeId: placeIdSchema.optional(),
     history: historySchema,
   }),
-  z.object({
-    action: z.literal('edit'),
+  edit: z.object({
     journeyId: z.string().uuid(),
     prompt: z.string().trim().min(2).max(500),
     history: historySchema,
   }),
-  z.object({
-    action: z.literal('apply'),
+  apply: z.object({
     journeyId: z.string().uuid(),
     revision: z.string().max(80),
     proposal: editOutput,
   }),
-  z
+  translate: z
     .object({
-      action: z.literal('translate'),
       placeId: placeIdSchema.optional(),
       journeyId: z.string().uuid().optional(),
       target: z.enum(['en', 'ja', 'zh-CN']),
     })
     .refine((v) => Boolean(v.placeId) !== Boolean(v.journeyId)),
-  z.object({ action: z.literal('voice'), placeId: placeIdSchema }),
-  z.object({
-    action: z.literal('briefing'),
+  briefing: z.object({
     region: weatherQuerySchema.shape.region,
     lang: briefingLanguage,
   }),
-  z.object({
-    action: z.literal('briefingVoice'),
-    region: weatherQuerySchema.shape.region,
-    lang: briefingLanguage,
-  }),
-  z.object({
-    action: z.literal('diary'),
+  diary: z.object({
     journeyId: z.string().uuid(),
     placeId: placeIdSchema,
   }),
+};
+
+export const audioInput = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('voice'), placeId: placeIdSchema }),
+  assistantRequests.briefing.extend({ action: z.literal('briefingVoice') }),
 ]);
